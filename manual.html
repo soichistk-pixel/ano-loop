@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ANOLOOP 完全マニュアル — 4×4 Monochrome Polyrhythmic Sequencer</title>
+  <style>
+    :root {
+      --bg-outer: #141513;
+      --bg-body: #d7dbd2;
+      --bg-screen: #e4e8df;
+      --bg-panel: #ecefe7;
+      --bg-cell: #d4d9ce;
+      --bg-cell-off: #c8cec2;
+      --ink-dim: #9aa193;
+      --ink-mid: #4d5349;
+      --ink-main: #181b16;
+      --ink-inv: #e4e8df;
+      --border: #181b16;
+      --shadow: rgba(0, 0, 0, 0.28);
+      --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Courier New', monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif;
+    }
+
+    body[data-theme="dmg"] {
+      --bg-outer: #1a1f16;
+      --bg-body: #8bac0f;
+      --bg-screen: #9bbc0f;
+      --bg-panel: #a6c41a;
+      --bg-cell: #8bac0f;
+      --bg-cell-off: #7a9b0e;
+      --ink-dim: #5e7a14;
+      --ink-mid: #275327;
+      --ink-main: #0f380f;
+      --ink-inv: #9bbc0f;
+      --border: #0f380f;
+    }
+
+    body[data-theme="invert"] {
+      --bg-outer: #050505;
+      --bg-body: #111111;
+      --bg-screen: #0b0b0b;
+      --bg-panel: #121212;
+      --bg-cell: #1b1b1b;
+      --bg-cell-off: #101010;
+      --ink-dim: #3d3d3d;
+      --ink-mid: #a0a0a0;
+      --ink-main: #f0f0f0;
+      --ink-inv: #0b0b0b;
+      --border: #f0f0f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 66px;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: var(--bg-screen);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      line-height: 1.72;
+      background-image: radial-gradient(var(--ink-dim) 0.6px, transparent 0.6px);
+      background-size: 6px 6px;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Top Header (matches ANOLOOP topbar) */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-screen);
+      border-bottom: 2px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 10px var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .led {
+      width: 9px;
+      height: 9px;
+      border: 2px solid var(--border);
+      background: var(--ink-main);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .brand-tag {
+      font-size: 10px;
+      padding: 2px 5px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-cell);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--ink-main);
+      background: var(--bg-cell);
+      border: 2px solid var(--border);
+      padding: 5px 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.active {
+      background: var(--ink-main);
+      color: var(--ink-inv);
+    }
+
+    .btn-mobile-only {
+      display: inline-flex;
+    }
+
+    @media (min-width: 920px) {
+      .btn-mobile-only {
+        display: none;
+      }
+    }
+
+    /* Main Shell */
+    .shell {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px 12px 64px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 920px) {
+      .shell {
+        grid-template-columns: 256px minmax(0, 1fr);
+        padding: 22px 20px 80px;
+        align-items: start;
+      }
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      border: 2px solid var(--border);
+      background: var(--bg-panel);
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sidebar.open {
+      display: flex;
+    }
+
+    @media (min-width: 920px) {
+      .sidebar {
+        display: flex;
+        position: sticky;
+        top: 62px;
+        max-height: calc(100dvh - 80px);
+        overflow-y: auto;
+      }
+    }
+
+    .toc-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 6px 8px;
+      border: 2px solid var(--border);
+      background: var(--bg-screen);
+      color: var(--ink-main);
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-mid);
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .toc-link {
+      display: block;
+      text-decoration: none;
+      color: var(--ink-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 7px;
+      border: 1.5px solid transparent;
+      line-height: 1.35;
+    }
+
+    .toc-link:hover {
+      background: var(--bg-cell);
+      border-color: var(--border);
+    }
+
+    .toc-link.current {
+      background: var(--ink-main);
+      color: var(--ink-inv);
+    }
+
+    /* Main Content Column */
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Hero Card */
+    .hero {
+      border: 3px solid var(--border);
+      background: var(--bg-panel);
+      padding: 18px 20px;
+      box-shadow: 5px 5px 0 var(--ink-dim);
+    }
+
+    .hero-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: clamp(22px, 4.5vw, 30px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-main);
+    }
+
+    .emblem {
+      flex-shrink: 0;
+      display: block;
+    }
+
+    /* Chapter Cards */
+    .chapter {
+      border: 2px solid var(--border);
+      background: var(--bg-panel);
+      overflow: hidden;
+    }
+
+    .chapter.dimmed {
+      display: none;
+    }
+
+    .chapter-head {
+      background: var(--ink-main);
+      color: var(--ink-inv);
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chapter-head h2 {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+    }
+
+    .chapter-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.8;
+      white-space: nowrap;
+    }
+
+    .chapter-body {
+      padding: 14px 16px 16px;
+      font-size: 14px;
+    }
+
+    .chapter-body h3 {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 800;
+      margin: 18px 0 8px;
+      padding: 4px 8px;
+      border-left: 4px solid var(--border);
+      background: var(--bg-cell);
+      line-height: 1.35;
+    }
+
+    .chapter-body h3:first-child {
+      margin-top: 2px;
+    }
+
+    .chapter-body p {
+      margin: 0 0 10px;
+    }
+
+    .chapter-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .chapter-body ul,
+    .chapter-body ol {
+      margin: 0 0 12px;
+      padding-left: 22px;
+    }
+
+    .chapter-body li {
+      margin-bottom: 5px;
+    }
+
+    .chapter-body li:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 8px 0 14px;
+      border: 2px solid var(--border);
+      background: var(--bg-screen);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 340px;
+    }
+
+    th, td {
+      border-bottom: 1.5px solid var(--border);
+      border-right: 1.5px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th:last-child, td:last-child {
+      border-right: none;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    th {
+      background: var(--bg-cell);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    /* Inline UI Chips & Code */
+    code, kbd {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--bg-cell);
+      border: 1.5px solid var(--border);
+      padding: 1px 5px;
+      display: inline-block;
+      line-height: 1.3;
+    }
+
+    .note-box {
+      border: 2px dashed var(--border);
+      background: var(--bg-screen);
+      padding: 9px 12px;
+      font-size: 13px;
+      margin: 10px 0;
+    }
+
+    .recipe-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    @media (min-width: 640px) {
+      .recipe-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .recipe-card {
+      border: 2px solid var(--border);
+      background: var(--bg-screen);
+      padding: 10px 12px;
+    }
+
+    .recipe-card h4 {
+      margin: 0 0 6px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      padding-bottom: 4px;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .recipe-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+    }
+
+    .empty-search {
+      display: none;
+      border: 2px solid var(--border);
+      background: var(--bg-panel);
+      padding: 20px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .empty-search.show {
+      display: block;
+    }
+
+    .footer {
+      border-top: 2px solid var(--border);
+      padding-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-mid);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink-main);
+      color: var(--ink-inv);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 7px 14px;
+      border: 2px solid var(--ink-inv);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body data-theme="pocket">
+  <header class="topbar">
+    <div class="brand">
+      <span class="led" aria-hidden="true"></span>
+      <span>ANOLOOP</span>
+      <span class="brand-tag">MANUAL</span>
+    </div>
+    <div class="top-actions">
+      <button id="tocToggleBtn" class="btn btn-mobile-only" type="button" aria-expanded="false">目次</button>
+      <button id="themeBtn" class="btn" type="button" title="Switch Monochrome Palette">LCD:PKT</button>
+      <a id="backAppLink" class="btn" href="./index.html" title="Back to ANOLOOP App">← APP</a>
+      <button id="topBtn" class="btn" type="button" title="Scroll to Top">↑ TOP</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Sidebar / Mobile Drawer TOC -->
+    <aside id="sidebar" class="sidebar" aria-label="目次">
+      <div class="toc-title">
+        <span>CONTENTS (14)</span>
+        <span id="matchCount">ALL</span>
+      </div>
+      <input id="searchInput" class="search-input" type="search" placeholder="キーワード検索 (例: LEN, RND, キック)" aria-label="マニュアル内検索" />
+      <ul class="toc-list" id="tocList">
+        <li><a class="toc-link" href="#sec-1">1. はじめに（5分で1ループ）</a></li>
+        <li><a class="toc-link" href="#sec-2">2. 画面構成</a></li>
+        <li><a class="toc-link" href="#sec-3">3. 4つのチャンネルと音源</a></li>
+        <li><a class="toc-link" href="#sec-4">4. ステップの打ち込みと編集</a></li>
+        <li><a class="toc-link" href="#sec-5">5. 6つのパラメータページ</a></li>
+        <li><a class="toc-link" href="#sec-6">6. ランダム（RND）</a></li>
+        <li><a class="toc-link" href="#sec-7">7. パターン操作（スロット・LEN・速度・方向）</a></li>
+        <li><a class="toc-link" href="#sec-8">8. 全体設定（ALL・SCL・SWG・DLY・SND）</a></li>
+        <li><a class="toc-link" href="#sec-9">9. ソングモード</a></li>
+        <li><a class="toc-link" href="#sec-10">10. IOメニュー（プリセット・テーマ・書き出し・保存）</a></li>
+        <li><a class="toc-link" href="#sec-11">11. WAV書き出し</a></li>
+        <li><a class="toc-link" href="#sec-12">12. キーボードショートカット</a></li>
+        <li><a class="toc-link" href="#sec-13">13. 音作りレシピ</a></li>
+        <li><a class="toc-link" href="#sec-14">14. 困ったときは</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Manual Body -->
+    <main class="content" id="manualContent">
+      <section class="hero">
+        <div class="hero-head">
+          <h1>ANOLOOP 完全マニュアル</h1>
+          <svg class="emblem" width="42" height="42" viewBox="0 0 42 42" aria-hidden="true">
+            <rect x="1" y="1" width="8" height="8" fill="currentColor"/>
+            <rect x="12" y="1" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="23" y="1" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="33" y="1" width="8" height="8" fill="currentColor"/>
+            <rect x="1" y="12" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="12" y="12" width="8" height="8" fill="currentColor"/>
+            <rect x="23" y="12" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="33" y="12" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="1" y="23" width="8" height="8" fill="currentColor"/>
+            <rect x="12" y="23" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="23" y="23" width="8" height="8" fill="currentColor"/>
+            <rect x="33" y="23" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="1" y="33" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="12" y="33" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2"/>
+            <rect x="23" y="33" width="8" height="8" fill="currentColor"/>
+            <rect x="33" y="33" width="8" height="8" fill="currentColor"/>
+          </svg>
+        </div>
+        <p>4×4グリッドの4チャンネル・チップチューン・シーケンサー。nanoloopの操作感をベースに、チャンネル別ポリリズム、コード／アルペジオ、メタステップ、ソングモード、WAV書き出しを備えたブラウザアプリです。</p>
+      </section>
+
+      <div id="emptySearch" class="empty-search">該当するセクションが見つかりませんでした。検索ワードを消すと全14章が表示されます。</div>
+
+      <!-- 1 -->
+      <article class="chapter" id="sec-1">
+        <div class="chapter-head">
+          <h2>1. はじめに（5分で1ループ）</h2>
+          <span class="chapter-num">01 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <ol>
+            <li><code>▶ PLAY</code> を押す（初回はこのタップで音声が有効になります）。</li>
+            <li>上のチャンネル欄で <code>3:FM</code> を選び、グリッドの <strong>01・05・09・13</strong> をタップ → 4つ打ちのベース／キック。</li>
+            <li><code>4:NS</code> を選び、<strong>03・07・11・15</strong> をタップ → 裏打ちのノイズ。</li>
+            <li><code>1:P1</code> を選び、好きなマスをタップ → メロディ。</li>
+            <li>マスを<strong>上下にドラッグ</strong>すると音程、<strong>左右にドラッグ</strong>するとオクターブが変わります。</li>
+            <li>下の <code>NOTE</code> タブをもう一度タップすると、音程がランダムに変わります。気に入らなければ <code>UND</code> で戻せます。</li>
+          </ol>
+          <p class="note-box">すぐ聴きたいときは <code>IO</code> → <code>01 MONO TECHNO</code> などのプリセットを読み込んでください。</p>
+        </div>
+      </article>
+
+      <!-- 2 -->
+      <article class="chapter" id="sec-2">
+        <div class="chapter-head">
+          <h2>2. 画面構成</h2>
+          <span class="chapter-num">02 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <p>上から順に次のように並んでいます。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>エリア</th><th>内容</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>ヘッダー</strong></td><td>再生LED、<code>▶ PLAY</code> / <code>■ STOP</code>、BPM（− 数値 +）、<code>TAP</code>、<code>PAT</code>/<code>SNG</code>、<code>IO</code></td></tr>
+                <tr><td><strong>チャンネル欄</strong></td><td><code>1:P1</code> / <code>2:P2</code> / <code>3:FM</code> / <code>4:NS</code> の4枚。各カードに <code>M</code>（ミュート）と <code>S</code>（ソロ）</td></tr>
+                <tr><td><strong>スロット欄</strong></td><td><code>A</code>〜<code>H</code> の8パターン、<code>CPY</code> / <code>PST</code> / <code>CLR</code> / <code>UND</code></td></tr>
+                <tr><td><strong>ポリバー</strong></td><td><code>LEN</code>（− 値 +）、速度（<code>1/1</code>）、方向（<code>→</code>）、<code>&lt;&lt;</code> <code>&gt;&gt;</code>（シフト）、<code>RND</code>、<code>ULK</code>/<code>LCK</code></td></tr>
+                <tr><td><strong>ステージ</strong></td><td>PAT表示では4×4グリッド、SNG表示ではソングチェーン</td></tr>
+                <tr><td><strong>リードアウト</strong></td><td>選択中のステップの値（左）と、ドラッグ方向の意味（右）</td></tr>
+                <tr><td><strong>パラメータタブ</strong></td><td><code>NOTE</code> / <code>ENV</code> / <code>VOL</code> / <code>TONE</code> / <code>MOD</code> / <code>ARP</code></td></tr>
+                <tr><td><strong>ユーティリティ</strong></td><td><code>ALL</code>、<code>SCL</code>、<code>SWG</code>、<code>DLY</code>、<code>SND</code>、<code>LCD</code>、<code>WAV ↓</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>ヘッダーの各ボタン</h3>
+          <ul>
+            <li><strong>▶ PLAY / ■ STOP</strong>：再生・停止（キーボードの <code>Space</code> でも可）。</li>
+            <li><strong>BPM</strong>：40〜220。<code>−</code> / <code>+</code> で2ずつ変わります。数値を<strong>上下にドラッグ</strong>すると細かく調整できます。</li>
+            <li><strong>TAP</strong>：タップテンポ。リズムに合わせて2回以上押すと、間隔の平均がBPMになります。2.2秒以上空けるとリセット。</li>
+            <li><strong>PAT / SNG</strong>：表示の切り替え。<strong>PAT表示ではパターン再生、SNG表示ではソング再生</strong>になります。</li>
+            <li><strong>IO</strong>：プリセット、テーマ、書き出し、プロジェクトデータの画面を開きます。</li>
+          </ul>
+
+          <h3>リードアウトの読み方</h3>
+          <p><code>P1:A#05 | D#4 (MIN)</code> は「P1チャンネル・スロットA・5番目のステップ・音程D#・オクターブ4・スケールMIN」という意味です。右側の <code>↕ NOTE ↔ OCT</code> は、上下ドラッグで音程、左右ドラッグでオクターブが変わることを示します。ステップがオフなら <code>OFF</code>、ロック中は <code>[LOCKED]</code> と表示されます。</p>
+        </div>
+      </article>
+
+      <!-- 3 -->
+      <article class="chapter" id="sec-3">
+        <div class="chapter-head">
+          <h2>3. 4つのチャンネルと音源</h2>
+          <span class="chapter-num">03 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>チャンネル</th><th>音源</th><th>向いている用途</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>1:P1</code></td><td>パルス波（デューティ比 12.5/25/50/75%）＋ローパスフィルター</td><td>リード、メロディ、アルペジオ</td></tr>
+                <tr><td><code>2:P2</code></td><td>P1と同じ（初期オクターブが1つ低い）</td><td>コード、カウンターメロディ</td></tr>
+                <tr><td><code>3:FM</code></td><td>2オペレーターFM（サイン波キャリア＋モジュレーター）＋レゾナンスつきローパス</td><td>ベース、キック、金属的な音</td></tr>
+                <tr><td><code>4:NS</code></td><td>ノイズ（ホワイト／メタリック）＋フィルター</td><td>ハイハット、スネア、パーカッション</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>チャンネルカードの操作</h3>
+          <ul>
+            <li><strong>名前部分をタップ</strong>：そのチャンネルを編集対象にします（キー <code>1</code>〜<code>4</code> でも可）。</li>
+            <li><code>M</code>：ミュート。ミュート中は <code>×</code> 表示になり、カードが薄くなります。</li>
+            <li><code>S</code>：ソロ。どれか1つでもソロが入っていると、<strong>ソロのチャンネルだけ</strong>が鳴ります（ミュート設定より優先）。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 4 -->
+      <article class="chapter" id="sec-4">
+        <div class="chapter-head">
+          <h2>4. ステップの打ち込みと編集</h2>
+          <span class="chapter-num">04 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <p>16個のマスが16分音符1つずつに対応します（左上が01、右下が16）。</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>操作</th><th>結果</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>タップ</strong></td><td>ステップのオン／オフ。オンにすると音が試聴されます（停止中のみ）</td></tr>
+                <tr><td><strong>ドラッグ（上下）</strong></td><td>選択中ページの「縦の値」を変更（約16pxで1段階）</td></tr>
+                <tr><td><strong>ドラッグ（左右）</strong></td><td>選択中ページの「横の値」を変更（約24pxで1段階）</td></tr>
+                <tr><td><strong>オフのマスをドラッグ</strong></td><td>自動でオンになってから値が変わります</td></tr>
+                <tr><td><strong>マウスホイール</strong></td><td>縦の値を変更。<code>Shift</code>＋ホイールで横の値</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>ドラッグは7pxを超えると始まります。それより小さい動きはタップ扱いです。</li>
+            <li><strong>LENの外側のマス</strong>は網掛け表示になり、再生されません（編集はできます）。</li>
+            <li>再生中は、いま鳴っているマスが反転表示されます。</li>
+            <li>マスの図形（グリフ）は、選んでいるページの値を図で表します（例：NOTEなら棒の高さが音程、下の点がオクターブ）。マス下部の小さな文字は具体的な値です。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 5 -->
+      <article class="chapter" id="sec-5">
+        <div class="chapter-head">
+          <h2>5. 6つのパラメータページ</h2>
+          <span class="chapter-num">05 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <p>下のタブでページを切り替えます。各ページは「上下ドラッグ（↕）」と「左右ドラッグ（↔）」の2つの値を持ちます。</p>
+
+          <h3>NOTE（PIT/OCT）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>チャンネル</th><th>↕ 上下</th><th>↔ 左右</th></tr></thead>
+              <tbody>
+                <tr><td>P1 / P2 / FM</td><td>音程（C〜B、SCLのスケールに沿って移動）</td><td>オクターブ 1〜6</td></tr>
+                <tr><td>NS</td><td>ピッチ 0〜15（ノイズの再生速度）</td><td>フィルター 0〜15</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>ENV（DEC/TYP）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>↕ 上下</th><th>↔ 左右</th></tr></thead>
+              <tbody>
+                <tr><td>長さ 0〜15（約0.03〜0.65秒）</td><td>エンベロープの形：<code>DEC</code>（立ち上がり即減衰）→ <code>A/D</code>（ゆっくり立ち上がって減衰）→ <code>GAT</code>（一定で鳴って最後に切れる）を巡回</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li><code>DEC</code>：打楽器・プラック向け。</li>
+            <li><code>A/D</code>：パッドやふわっとしたコード向け。</li>
+            <li><code>GAT</code>：オルガン的に伸ばしたい音向け。</li>
+          </ul>
+
+          <h3>VOL（GN/PAN）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>↕ 上下</th><th>↔ 左右</th></tr></thead>
+              <tbody>
+                <tr><td>音量 1〜15</td><td>パン L7 〜 C 〜 R7</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>TONE（WAV/FLT）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>チャンネル</th><th>↕ 上下</th><th>↔ 左右</th></tr></thead>
+              <tbody>
+                <tr><td>P1 / P2</td><td>デューティ比 12% / 25% / 50% / 75%</td><td>フィルター 0〜15（明るさ）</td></tr>
+                <tr><td>FM</td><td>FM量 0〜15（大きいほど倍音が増える。8以上で金属的な響きに変化）</td><td>フィルター 0〜15</td></tr>
+                <tr><td>NS</td><td>WHT（ホワイト・バンドパス）/ MTL（メタリック・ハイパス）</td><td>フィルター 0〜15（音域）</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>MOD（BND/LFO）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>チャンネル</th><th>↕ 上下</th><th>↔ 左右</th></tr></thead>
+              <tbody>
+                <tr><td>P1 / P2</td><td>ピッチベンド −12〜+12半音（鳴り始めから約0.18秒で目標へ）</td><td>LFO 0〜7（ビブラート）</td></tr>
+                <tr><td>FM</td><td>ベンド。<strong>マイナスは高い音から急降下</strong>（キック／タム向き）、プラスは上昇</td><td>LFO 0〜7（フィルターのレゾナンスが強くなる）</td></tr>
+                <tr><td>NS</td><td>ベンド（ピッチの上昇・下降）</td><td>LFO 0〜7（WHT時のフィルターの鋭さ）</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-box">※アルペジオ（<code>ARP5</code>/<code>ARPm</code>/<code>ARPM</code>）を使ったステップでは、P1/P2のベンドとLFO、FMのベンドは効きません。</p>
+
+          <h3>ARP（CHD/CND）</h3>
+          <p><strong>↕ 上下：コード／アルペジオ</strong>（NSでは無効）</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>表示</th><th>内容</th></tr></thead>
+              <tbody>
+                <tr><td><code>OFF</code></td><td>単音</td></tr>
+                <tr><td><code>5TH</code></td><td>ルート＋5度</td></tr>
+                <tr><td><code>MIN</code></td><td>マイナー和音</td></tr>
+                <tr><td><code>MAJ</code></td><td>メジャー和音</td></tr>
+                <tr><td><code>m7</code></td><td>マイナー7th</td></tr>
+                <tr><td><code>ARP5</code></td><td>ルート・5度・オクターブを高速で切り替え</td></tr>
+                <tr><td><code>ARPm</code></td><td>マイナー和音のアルペジオ</td></tr>
+                <tr><td><code>ARPM</code></td><td>メジャー和音のアルペジオ</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>和音（5TH〜m7）は同時に鳴り、音量が自動で抑えられます。</li>
+            <li>アルペジオは約42ms間隔の固定速度（BPMとは非同期）で、ENVの長さだけ鳴り続けます。</li>
+          </ul>
+
+          <p><strong>↔ 左右：トリガー（連打）とメタステップ条件</strong></p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>表示</th><th>内容</th></tr></thead>
+              <tbody>
+                <tr><td><code>1x</code></td><td>通常</td></tr>
+                <tr><td><code>2x</code> / <code>3x</code> / <code>4x</code></td><td>1ステップ内で2〜4回連打（後の打音ほど小さく、短く）</td></tr>
+                <tr><td><code>1/2</code></td><td>パターン1周目・3周目…だけ鳴る</td></tr>
+                <tr><td><code>2/2</code></td><td>パターン2周目・4周目…だけ鳴る</td></tr>
+                <tr><td><code>1/4</code></td><td>4周に1回（1周目・5周目…）だけ鳴る</td></tr>
+                <tr><td><code>50%</code></td><td>50%の確率で鳴る</td></tr>
+                <tr><td><code>2x1/2</code>・<code>2x2/2</code>・<code>4x1/2</code>・<code>2x1/4</code>・<code>2x50</code></td><td>連打と条件の組み合わせ</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>「周」はそのチャンネルのパターンが1周（LENぶん）するごとに数えます。ランダム方向でもLENぶん鳴ったら1周です。</li>
+            <li>50%は再生開始から毎回同じ並びで決まります（再生とWAV書き出しの結果が一致します）。</li>
+            <li>グリフの右上の白丸は条件つき、黒丸は連打、白丸の中の点は両方を表します。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 6 -->
+      <article class="chapter" id="sec-6">
+        <div class="chapter-head">
+          <h2>6. ランダム（RND）</h2>
+          <span class="chapter-num">06 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <p>nanoloopと同じ「連打するほど大きく変わる」ランダム機能です。</p>
+          <ul>
+            <li><strong>呼び出し方</strong>：選択中のパラメータタブを<strong>もう一度タップ</strong>／ポリバーの <code>RND</code>／ページのキー（<code>Q</code>〜<code>Y</code>）をもう一度押す。</li>
+            <li><strong>強さ</strong>：3秒以内に同じページで連打するとLV1→LV4まで幅が広がります（トーストに <code>RND NOTE LV2</code> などと表示）。</li>
+            <li><strong>対象</strong>：LEN内でオンになっているステップの、そのページの値だけ。NOTEでは音程がスケール内で揺れ、LV3以上でオクターブも変わります。</li>
+            <li><strong>空のパターン</strong>でRNDすると、約35%のマスが自動でオンになります。</li>
+            <li><strong>LCK（ロック）中</strong>のパターンには効きません。</li>
+            <li>気に入らなければ <code>UND</code>（<code>Ctrl/Cmd+Z</code>）で戻せます。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 7 -->
+      <article class="chapter" id="sec-7">
+        <div class="chapter-head">
+          <h2>7. パターン操作（スロット・LEN・速度・方向）</h2>
+          <span class="chapter-num">07 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <h3>スロット A〜H</h3>
+          <ul>
+            <li>各チャンネルに8つのパターン（A〜H）があります。中身のあるスロットは印がつきます。</li>
+            <li><strong>PAT再生中にスロットを押すと即座に切り替わります</strong>（再生位置はそのまま続きます）。</li>
+          </ul>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ボタン</th><th>機能</th></tr></thead>
+              <tbody>
+                <tr><td><code>CPY</code></td><td>表示中のパターンをコピー</td></tr>
+                <tr><td><code>PST</code></td><td>コピーしたパターンを表示中のスロットへ貼り付け（ロック中は不可）</td></tr>
+                <tr><td><code>CLR</code></td><td>表示中のパターンを消去（ロック中は不可）</td></tr>
+                <tr><td><code>UND</code></td><td>直前の操作を取り消し（最大40回）</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="note-box">※別チャンネルにも貼り付けられますが、音源が違うので値の意味が変わります（例：NSのTONEは0/1のみ）。</p>
+
+          <h3>ポリバー</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ボタン</th><th>機能</th></tr></thead>
+              <tbody>
+                <tr><td><code>LEN − / +</code></td><td>パターン長 1〜16。数値を上下ドラッグでも変更可</td></tr>
+                <tr><td><code>1/1</code> → <code>1/2</code> → <code>1/4</code></td><td>チャンネル別の再生速度。1/2なら1ステップが8分音符、1/4なら4分音符</td></tr>
+                <tr><td>方向 <code>→</code> <code>←</code> <code>⇄</code> <code>?</code></td><td>順方向 → 逆方向 → ピンポン → ランダム</td></tr>
+                <tr><td><code>&lt;&lt;</code> / <code>&gt;&gt;</code></td><td>LEN内のステップを左右に1つずらす（はみ出した分は反対側へ）</td></tr>
+                <tr><td><code>RND</code></td><td>ランダム（6章参照）</td></tr>
+                <tr><td><code>ULK</code> / <code>LCK</code></td><td>パターンのロック。LCK中は編集・RND・貼り付け・消去ができません</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>ポリリズムの作り方</h3>
+          <p>チャンネルごとにLENと速度が独立しているので、周期のずれたループが作れます。</p>
+          <ul>
+            <li>例：FM＝LEN16、NS＝LEN12 → NSのアクセントが1小節ごとにずれていき、48ステップ（3小節）で一巡。</li>
+            <li>例：P2を1/2速にすると、16ステップで2小節のフレーズになります。</li>
+            <li>例：LEN7＋ピンポンなど、方向と組み合わせるとさらに複雑になります。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 8 -->
+      <article class="chapter" id="sec-8">
+        <div class="chapter-head">
+          <h2>8. 全体設定（ALL・SCL・SWG・DLY・SND）</h2>
+          <span class="chapter-num">08 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ボタン</th><th>選択肢</th><th>機能</th></tr></thead>
+              <tbody>
+                <tr><td><code>ALL</code></td><td>OFF / ON</td><td>ONのとき、ドラッグ・ホイール・キー操作が<strong>LEN内のオンのステップ全部</strong>に相対的にかかります（トランスポーズなど）</td></tr>
+                <tr><td><code>SCL</code></td><td>MIN → MAJ → PEN → CHR</td><td>NOTEの上下操作で移動する音階。ルートはC固定。MIN＝Cマイナー、MAJ＝Cメジャー、PEN＝マイナーペンタ、CHR＝半音すべて</td></tr>
+                <tr><td><code>SWG</code></td><td>0 / 15 / 30 / 45%</td><td>偶数番目の16分音符を後ろにずらしてハネさせる</td></tr>
+                <tr><td><code>DLY</code></td><td>OFF / 1/8 / 3/16 / 1/4</td><td>テンポ同期ディレイの長さ（フィードバック量はモードごとに固定）</td></tr>
+                <tr><td><code>SND</code></td><td>OFF / LO / MID / HI</td><td><strong>選択中チャンネル</strong>のディレイ送り量</td></tr>
+                <tr><td><code>LCD</code></td><td>PKT / DMG / DRK</td><td>画面の配色（ポケット／緑の初代風／黒背景）</td></tr>
+                <tr><td><code>WAV ↓</code></td><td>—</td><td>現在の再生モード（パターンかソング）でWAV書き出し</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>SCLを変えても、すでに打ち込んだ音は変わりません。次に音程を動かしたときにスケールへ吸着します。</li>
+            <li>SNDの初期値は P1＝MID、P2＝MID、FM＝OFF、NS＝LO。キックやベースにディレイがかからないようにしてあります。DLYがOFFのときはSNDを上げても効果はありません。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 9 -->
+      <article class="chapter" id="sec-9">
+        <div class="chapter-head">
+          <h2>9. ソングモード</h2>
+          <span class="chapter-num">09 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <p><code>PAT</code> ボタンを押して <code>SNG</code> 表示にすると、ソングチェーンが表示されます。</p>
+
+          <h3>構造</h3>
+          <ul>
+            <li>1行＝1小節（16分音符×16）。最大32行。</li>
+            <li>各行に、4チャンネルそれぞれのスロット（A〜H、または — ＝無音）を指定します。</li>
+          </ul>
+
+          <h3>操作</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>操作</th><th>機能</th></tr></thead>
+              <tbody>
+                <tr><td><strong>セルをタップ</strong></td><td>A → B → … → H → —（無音）→ A と巡回</td></tr>
+                <tr><td><strong>行の +</strong></td><td>その行を複製して直下に挿入</td></tr>
+                <tr><td><strong>行の ×</strong></td><td>その行を削除（最後の1行は消せません）</td></tr>
+                <tr><td><code>+ ROW</code></td><td>最後の行をコピーして末尾に追加（ループ終端も末尾へ）</td></tr>
+                <tr><td><code>LOOP RANGE S− / S+</code></td><td>ループ開始行を前後に移動</td></tr>
+                <tr><td><code>LOOP RANGE E− / E+</code></td><td>ループ終了行を前後に移動</td></tr>
+                <tr><td><code>PLAY: SONG / PAT</code></td><td>SNG表示のまま、ソング再生とパターン再生を切り替え</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>ループ範囲外の行は薄く表示され、再生されません。再生中の行はハイライトされます。</p>
+
+          <h3>再生のルール</h3>
+          <ul>
+            <li>再生はループ開始行から始まり、終了行まで行ったら開始行に戻ります。</li>
+            <li><strong>行が変わってスロットが変わったチャンネル</strong>は、新しいパターンを先頭から鳴らします。</li>
+            <li><strong>同じスロットが続くチャンネル</strong>は、そのまま続きを鳴らします（1/2速や16以外のLENのパターンが途中で切れないように）。</li>
+            <li>ソング再生中、スロット欄は<strong>いま鳴っているスロット</strong>を表示します。別のスロットを押すとそのスロットの表示・編集に切り替わり（<code>FOLLOW OFF</code>）、鳴っているスロットを押すと再び追従表示に戻ります（<code>FOLLOW SONG</code>）。</li>
+          </ul>
+
+          <p class="note-box"><strong>注意：</strong>PAT表示に戻すと再生もパターン再生に切り替わります。グリッドを見ながらソングを流すことはできないので、パターンの編集はPAT表示で、曲の確認はSNG表示で行ってください。</p>
+        </div>
+      </article>
+
+      <!-- 10 -->
+      <article class="chapter" id="sec-10">
+        <div class="chapter-head">
+          <h2>10. IOメニュー（プリセット・テーマ・書き出し・保存）</h2>
+          <span class="chapter-num">10 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <p><code>IO</code> ボタンで開きます。閉じるには <code>✕</code>、背景のタップ、または <code>Esc</code>。</p>
+
+          <h3>デモプリセット</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>プリセット</th><th>BPM・スケール</th><th>特徴</th></tr></thead>
+              <tbody>
+                <tr><td><code>01 MONO TECHNO</code></td><td>128・MIN</td><td>NSが12ステップのポリリズム、P2が1/2速のコード、3/16ディレイ</td></tr>
+                <tr><td><code>02 POCKET DUB</code></td><td>112・MIN</td><td>スウィング15%、ダブ向けのディレイ</td></tr>
+                <tr><td><code>03 8BIT ELECTRO</code></td><td>132・PEN</td><td>エレクトロ系のリズムとペンタのリード</td></tr>
+                <tr><td><code>04 ACID 303</code></td><td>134・MIN</td><td>FMが14ステップのアシッドベース</td></tr>
+                <tr><td><code>05 AMBIENT DRIFT</code></td><td>84・MAJ</td><td>ピンポン、1/4速、13ステップなどがずれていく</td></tr>
+                <tr><td><code>06 CHIP BREAKS</code></td><td>148・MIN</td><td>ブレイクビーツ、スウィング15%</td></tr>
+                <tr><td><code>07 LO-FI GROOVE</code></td><td>92・PEN</td><td>スウィング30%</td></tr>
+                <tr><td><code>08 HARD RAVE</code></td><td>162・MIN</td><td>速いレイブ</td></tr>
+                <tr><td><code>09 GB ADVENTURE</code></td><td>118・MAJ</td><td>ゲーム音楽風</td></tr>
+                <tr><td><code>00 INIT BLANK</code></td><td>128・MIN</td><td>空のプロジェクト</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>プリセットを読み込むと<strong>今のプロジェクトは置き換わります</strong>（テーマは維持）。<code>UND</code> で戻せます。</p>
+
+          <h3>その他・保存について</h3>
+          <ul>
+            <li><strong>MONOCHROME PALETTE</strong>：<code>POCKET</code> / <code>DMG OLIVE</code> / <code>DARK OLED</code> の配色選択。</li>
+            <li><strong>AUDIO EXPORT</strong>：<code>PATTERN WAV (FULL LOOP)</code> と <code>SONG LOOP WAV</code>（11章参照）。</li>
+            <li><strong>PROJECT DATA</strong>：<code>COPY JSON</code>（プロジェクト全体をクリップボードへコピー）／<code>LOAD JSON</code>（テキスト欄のJSONを読み込み）。</li>
+            <li>編集内容は<strong>ブラウザに自動保存</strong>されます（同じブラウザで開き直せば続きから）。別端末やプライベートブラウズ、キャッシュ削除では引き継がれないため、大事な曲は <code>COPY JSON</code> でバックアップしておいてください。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 11 -->
+      <article class="chapter" id="sec-11">
+        <div class="chapter-head">
+          <h2>11. WAV書き出し</h2>
+          <span class="chapter-num">11 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>種類</th><th>書き出す範囲</th></tr></thead>
+              <tbody>
+                <tr><td><code>PATTERN WAV (FULL LOOP)</code></td><td>各チャンネルの表示中スロット。全チャンネルが同時に頭へ戻るまでの長さ（最短2小節、最長32小節）</td></tr>
+                <tr><td><code>SONG LOOP WAV</code></td><td>ソングのループ範囲の行すべて</td></tr>
+                <tr><td><code>WAV ↓</code>（下部）</td><td>現在の再生モードに応じて上のどちらか</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul>
+            <li>長さは、各チャンネルのLEN・速度・ピンポン・メタステップ周期から自動計算されます。トーストに小節数が表示されます。</li>
+            <li>末尾に約1.2秒の余韻（ディレイの残響）が付きます。</li>
+            <li>形式は44.1kHz・ステレオWAV。ミュート／ソロの状態が反映されます。</li>
+          </ul>
+          <p class="note-box">公開アーティファクト（claude.ai上の表示）ではダウンロードが許可されていないため、書き出しボタンは動きません。WAVが必要なときは、HTMLファイルを直接ブラウザで開くかGitHub Pages上で使ってください。</p>
+        </div>
+      </article>
+
+      <!-- 12 -->
+      <article class="chapter" id="sec-12">
+        <div class="chapter-head">
+          <h2>12. キーボードショートカット</h2>
+          <span class="chapter-num">12 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>キー</th><th>機能</th></tr></thead>
+              <tbody>
+                <tr><td><kbd>Space</kbd></td><td>再生／停止</td></tr>
+                <tr><td><kbd>1</kbd>〜<kbd>4</kbd></td><td>チャンネル選択（P1 / P2 / FM / NS）</td></tr>
+                <tr><td><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>T</kbd> <kbd>Y</kbd></td><td>ページ切り替え（NOTE / ENV / VOL / TONE / MOD / ARP）。選択中のページのキーを再度押すとRND</td></tr>
+                <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>選択ステップの移動（↑↓は1行ずつ）</td></tr>
+                <tr><td><kbd>Z</kbd> / <kbd>Enter</kbd></td><td>選択ステップのオン／オフ</td></tr>
+                <tr><td><kbd>Shift</kbd>＋<kbd>↑</kbd><kbd>↓</kbd></td><td>縦の値を変更</td></tr>
+                <tr><td><kbd>Shift</kbd>＋<kbd>←</kbd><kbd>→</kbd></td><td>横の値を変更</td></tr>
+                <tr><td><kbd>Ctrl</kbd> / <kbd>Cmd</kbd>＋<kbd>Z</kbd></td><td>取り消し</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>IOメニューを閉じる</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>※ステップ操作のキーはPAT表示のときだけ有効です。</p>
+        </div>
+      </article>
+
+      <!-- 13 -->
+      <article class="chapter" id="sec-13">
+        <div class="chapter-head">
+          <h2>13. 音作りレシピ</h2>
+          <span class="chapter-num">13 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <p>値は目安です。そこから耳で調整してください。</p>
+          <div class="recipe-grid">
+            <div class="recipe-card">
+              <h4>キック（FM）</h4>
+              <ul>
+                <li><strong>NOTE</strong>：C・オクターブ1</li>
+                <li><strong>ENV</strong>：DEC・7前後</li>
+                <li><strong>TONE</strong>：FM量 2〜4、フィルター 7〜9</li>
+                <li><strong>MOD</strong>：ベンド −10〜−12（急降下でキック化）</li>
+              </ul>
+            </div>
+            <div class="recipe-card">
+              <h4>ベース（FM）</h4>
+              <ul>
+                <li><strong>NOTE</strong>：オクターブ1〜2</li>
+                <li><strong>ENV</strong>：DEC・4〜6</li>
+                <li><strong>TONE</strong>：FM量 5〜10（上げるほど歪む）、フィルター 9〜12</li>
+                <li><strong>MOD</strong>：LFOを上げるとレゾナンスが強くなりアシッド風に</li>
+              </ul>
+            </div>
+            <div class="recipe-card">
+              <h4>スネア／クラップ（NS）</h4>
+              <ul>
+                <li><strong>NOTE</strong>：ピッチ 5〜7</li>
+                <li><strong>ENV</strong>：DEC・5〜6</li>
+                <li><strong>TONE</strong>：WHT、フィルター 8〜10</li>
+                <li><strong>ARP</strong>：2x にするとフラム（二度打ち）風</li>
+              </ul>
+            </div>
+            <div class="recipe-card">
+              <h4>ハイハット（NS）</h4>
+              <ul>
+                <li><strong>NOTE</strong>：ピッチ 12〜14</li>
+                <li><strong>ENV</strong>：DEC・2（オープンハットは5〜6）</li>
+                <li><strong>TONE</strong>：WHT（クローズ）またはMTL（金属的）、フィルター 13〜15</li>
+                <li><strong>ARP</strong>：2x / 3x でロールに</li>
+              </ul>
+            </div>
+            <div class="recipe-card">
+              <h4>チップなリード（P1）</h4>
+              <ul>
+                <li><strong>TONE</strong>：12% か 25%</li>
+                <li><strong>MOD</strong>：LFO 2〜3（ビブラート）</li>
+                <li><strong>ARP</strong>：ARPm / ARPM で8bitらしいアルペジオ</li>
+              </ul>
+            </div>
+            <div class="recipe-card">
+              <h4>パッド的なコード（P2）</h4>
+              <ul>
+                <li><strong>ENV</strong>：A/D または GAT・9〜12</li>
+                <li><strong>TONE</strong>：50%、フィルター低め</li>
+                <li><strong>ARP</strong>：MIN / MAJ / m7</li>
+                <li><strong>速度</strong>：1/2 にして長いコード進行に</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3>展開を作るコツ</h3>
+          <ul>
+            <li>同じパターンの中で、フィルインにしたいステップだけ <code>1/4</code> 条件にすると、4小節目だけ鳴る飾りが作れます。</li>
+            <li><code>2/2</code> と <code>1/2</code> を交互に置くと、1周ごとに交代するコール＆レスポンスになります。</li>
+            <li>気に入ったパターンは <code>LCK</code> しておけば、RNDの誤操作でも壊れません。</li>
+          </ul>
+        </div>
+      </article>
+
+      <!-- 14 -->
+      <article class="chapter" id="sec-14">
+        <div class="chapter-head">
+          <h2>14. 困ったときは</h2>
+          <span class="chapter-num">14 / 14</span>
+        </div>
+        <div class="chapter-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>症状</th><th>確認すること</th></tr></thead>
+              <tbody>
+                <tr><td>音が出ない</td><td>一度 <code>▶ PLAY</code> かマスをタップしたか（ブラウザは最初の操作まで音を出しません）。iPhoneはマナーモード（消音スイッチ）を解除</td></tr>
+                <tr><td>特定のチャンネルが鳴らない</td><td><code>M</code>（ミュート）が <code>×</code> になっていないか。他のチャンネルに <code>S</code>（ソロ）が入っていないか</td></tr>
+                <tr><td>打ち込んだステップが鳴らない</td><td>LENの外側（網掛け）ではないか。ARPページの条件（1/2・2/2・1/4・50%）が付いていないか。VOLが極端に小さくないか</td></tr>
+                <tr><td>編集できない</td><td><code>LCK</code>（ロック）になっていないか（リードアウトに <code>[LOCKED]</code>）</td></tr>
+                <tr><td>ディレイがかからない</td><td><code>DLY</code> がOFFではないか。そのチャンネルの <code>SND</code> がOFFではないか</td></tr>
+                <tr><td>ソングで思った順に鳴らない</td><td>LOOP RANGEの開始・終了行。セルが —（無音）になっていないか。<code>PLAY: SONG</code> になっているか</td></tr>
+                <tr><td>WAVがダウンロードされない</td><td>公開アーティファクト上では非対応。HTMLファイルを直接ブラウザで開くかGitHub Pages上で書き出す</td></tr>
+                <tr><td>データが消えた</td><td>保存はブラウザごと。<code>COPY JSON</code> で取ったバックアップを <code>LOAD JSON</code> で戻す</td></tr>
+                <tr><td>間違えて変えてしまった</td><td><code>UND</code>（<code>Ctrl/Cmd+Z</code>）で最大40回戻せる</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <footer class="footer">
+        <span>ANOLOOP — 4×4 MONOCHROME POLYRHYTHMIC SEQUENCER</span>
+        <span>THEME SYNC: LOCALSTORAGE (anoloop_v2)</span>
+      </footer>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'anoloop_v2';
+      const THEME_ORDER = ['pocket', 'dmg', 'invert'];
+      const THEME_LABELS = { pocket: 'PKT', dmg: 'DMG', invert: 'DRK' };
+      let currentTheme = 'pocket';
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
+      }
+
+      // Sync theme with ANOLOOP app when hosted on the same origin (e.g. GitHub Pages)
+      function loadTheme() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && THEME_ORDER.includes(parsed.theme)) {
+              currentTheme = parsed.theme;
+            }
+          }
+        } catch (e) { /* sandbox safe */ }
+        applyTheme(currentTheme, false);
+      }
+
+      function applyTheme(theme, persist) {
+        currentTheme = theme;
+        document.body.setAttribute('data-theme', theme);
+        document.getElementById('themeBtn').textContent = `LCD:${THEME_LABELS[theme] || 'PKT'}`;
+        if (persist) {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === 'object') {
+                parsed.theme = theme;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+              }
+            }
+          } catch (e) { /* sandbox safe */ }
+        }
+      }
+
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        const next = THEME_ORDER[(THEME_ORDER.indexOf(currentTheme) + 1) % THEME_ORDER.length];
+        applyTheme(next, true);
+      });
+
+      document.getElementById('topBtn').addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Mobile TOC drawer toggle
+      const sidebar = document.getElementById('sidebar');
+      const tocToggleBtn = document.getElementById('tocToggleBtn');
+      tocToggleBtn.addEventListener('click', () => {
+        const isOpen = sidebar.classList.toggle('open');
+        tocToggleBtn.classList.toggle('active', isOpen);
+        tocToggleBtn.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      // Close mobile TOC after clicking a link
+      document.querySelectorAll('.toc-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          if (window.innerWidth < 920) {
+            sidebar.classList.remove('open');
+            tocToggleBtn.classList.remove('active');
+            tocToggleBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      // Live keyword search filter across chapters
+      const searchInput = document.getElementById('searchInput');
+      const chapters = Array.from(document.querySelectorAll('.chapter'));
+      const matchCount = document.getElementById('matchCount');
+      const emptySearch = document.getElementById('emptySearch');
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        let shown = 0;
+        chapters.forEach((ch) => {
+          const hit = !q || ch.textContent.toLowerCase().includes(q);
+          ch.classList.toggle('dimmed', !hit);
+          if (hit) shown++;
+        });
+        matchCount.textContent = q ? `${shown} / ${chapters.length}` : 'ALL';
+        emptySearch.classList.toggle('show', shown === 0);
+      });
+
+      // Active TOC highlight on scroll
+      const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = '#' + entry.target.id;
+              tocLinks.forEach((a) => a.classList.toggle('current', a.getAttribute('href') === id));
+            }
+          });
+        }, { rootMargin: '-15% 0px -70% 0px' });
+        chapters.forEach((ch) => observer.observe(ch));
+      }
+
+      loadTheme();
+    })();
+  </script>
+</body>
+</html>
